@@ -138,6 +138,7 @@
                         <th class="px-5 py-4">Total</th>
                         <th class="px-5 py-4">Estado</th>
                         <th class="px-5 py-4">Pedido</th>
+                        <th class="px-5 py-4">Acciones</th>
                     </tr>
                 </thead>
 
@@ -225,6 +226,17 @@
                                         Sin pedido
                                     </span>
                                 @endif
+                            </td>
+
+                            <td class="px-5 py-4">
+                                <a
+                                    href="{{ route('pago.intentos.show', $intento->id) }}"
+                                    wire:navigate
+                                    class="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold transition hover:bg-light-200 dark:border-gray-600 dark:hover:bg-cont-300"
+                                >
+                                    <i class="fa-solid fa-eye"></i>
+                                    Ver detalle
+                                </a>
                             </td>
 
                         </tr>
