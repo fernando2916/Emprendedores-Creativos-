@@ -131,4 +131,12 @@ class User extends Authenticatable
         return $this->hasMany(Producto::class, 'user_id');
     }
 
+    public function solicitudesReembolso(): HasMany
+    {
+        return $this->hasMany(
+            OrdenReembolso::class,
+            'user_id'
+        );
+    }
+
 }

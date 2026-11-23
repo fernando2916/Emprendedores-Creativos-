@@ -103,4 +103,12 @@ class Orden extends Model
             'orden_id'
         );
     }
+
+    public function reembolso(): HasOne
+    {
+        return $this->hasOne(
+            OrdenReembolso::class,
+            'orden_id'
+        );
+    }
 }
