@@ -127,7 +127,7 @@
 
         <div class="overflow-x-auto">
 
-            <table class="w-full min-w-[1100px] text-left text-sm">
+            <table class="w-full min-w-275 text-left text-sm">
 
                 <thead class="bg-light-200 text-xs uppercase text-gray-600 dark:bg-cont-300 dark:text-gray-300">
                     <tr>
@@ -164,7 +164,7 @@
                                     #{{ $intento->id }}
                                 </p>
 
-                                <p class="mt-1 max-w-[220px] truncate text-xs text-gray-500 dark:text-gray-400"
+                                <p class="mt-1 max-w-55 truncate text-xs text-gray-500 dark:text-gray-400"
                                    title="{{ $intento->referencia_externa }}">
                                     {{ $intento->referencia_externa }}
                                 </p>
@@ -244,7 +244,7 @@
                     @empty
 
                         <tr>
-                            <td colspan="7" class="px-5 py-12 text-center">
+                            <td colspan="8" class="px-5 py-12 text-center">
 
                                 <i class="fa-solid fa-receipt mb-3 text-3xl text-gray-400"></i>
 
