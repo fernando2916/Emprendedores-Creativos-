@@ -627,6 +627,14 @@
                 </div>
             @endif
 
+            {{-- SOLICITUD DE REEMBOLSO --}}
+            @if ($orden->estado_pago === 'pagado')
+                <livewire:shop.solicitar-reembolso
+                    :orden="$orden"
+                    :key="'solicitar-reembolso-' . $orden->id"
+                />
+            @endif
+
             <a
                 href="{{ route('mis-pedidos.index') }}"
                 wire:navigate
