@@ -27,12 +27,21 @@ class ResultadoPagoController extends Controller
     * nunca utilizamos esos parámetros para confirmar el pago.
     */
     $parametrosMercadoPago = [
+        // Parámetros que puede agregar Mercado Pago al regresar
         'order_id',
         'merchant_order_id',
         'preference_id',
         'site_id',
         'processing_mode',
         'merchant_account_id',
+
+        // Parámetros habituales del retorno de pagos
+        'payment_id',
+        'status',
+        'collection_id',
+        'collection_status',
+        'payment_type',
+        'external_reference',
     ];
 
     abort_unless(
