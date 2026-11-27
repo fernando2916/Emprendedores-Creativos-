@@ -36,6 +36,8 @@ use App\Livewire\Admin\Cupones\Index as CuponesIndex;
 use App\Livewire\Admin\Cupones\Formulario as FormularioCupon;
 use App\Livewire\Admin\Ordenes\Index as OrdenesIndex;
 use App\Livewire\Admin\Ordenes\Detalle as DetalleOrden;
+use App\Livewire\Admin\Reembolsos\Index as ReembolsosIndex;
+use App\Livewire\Admin\Reembolsos\Detalle as DetalleReembolso;
 use App\Livewire\Admin\Pagos\IntentosIndex;
 use App\Livewire\Admin\Pagos\IntentosDetalle;
 
@@ -100,6 +102,14 @@ Route::get('/pagos/intentos', IntentosIndex::class)
 Route::get('/pagos/intentos/{intento}', IntentosDetalle::class)
         ->whereNumber('intento')
         ->name('pago.intentos.show');
+
+// Solicitudes de reembolso
+Route::get('/reembolsos', ReembolsosIndex::class)
+    ->name('reembolso.index');
+
+Route::get('/reembolsos/{reembolso}', DetalleReembolso::class)
+    ->whereNumber('reembolso')
+    ->name('reembolso.show');
         
 Route::resource('/licencias', LicenseController::class)->names('admin.licencia');
 Route::resource('/categorias', CategoriaController::class)->names('admin.categoria');
