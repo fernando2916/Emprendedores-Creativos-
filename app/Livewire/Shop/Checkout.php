@@ -455,6 +455,8 @@ class Checkout extends Component
                         ->implode(' / ');
 
                     $lineasProcesadas->push([
+                        'carrito_item_id' => $linea->id,
+                        
                         'variante' => $variante,
                         'producto' => $producto,
                         'cantidad' => $cantidad,
@@ -670,6 +672,7 @@ class Checkout extends Component
                         'sku' => $item['sku'],
                         'imagen' => $item['imagen'],
                         'datos_articulo' => [
+                            'carrito_item_id' => $item['carrito_item_id'],
                             'producto_id' => $item['producto']->id,
                             'categoria_id' => $item['producto']->categoria_id,
                             'valores' => $item['valores'],
