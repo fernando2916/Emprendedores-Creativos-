@@ -36,6 +36,8 @@ class Checkout extends Component
 
     public string $tipoMensajeCupon = 'info';
 
+    public string $metodoPago = 'mercado_pago';
+
     public function mount()
     {
         $usuario = Auth::user();
@@ -322,10 +324,29 @@ class Checkout extends Component
             return $this->redirectRoute('login');
         }
 
+        $this->validate([
+            'metodoPago' => 'required|in:mercado_pago,transferencia,efectivo',
+        ]);
+
+        if (
+            $this->metodoPago === 'efectivo'
+            && $this->tipoEntrega !== 'recoger_tienda'
+        ) {
+            Flux::toast(
+                heading: 'Método de pago no disponible',
+                text: 'El pago en efectivo solamente está disponible para recoger en tienda.',
+                variant: 'warning',
+            );
+
+            return;
+        }
+
         try {
             app(CarritoService::class)->sincronizarSesion($usuario);
 
-            $resultado = DB::transaction(function () use ($usuario) {
+            $metodoPago = $this->metodoPago;
+
+            $resultado = DB::transaction(function () use ($usuario, $metodoPago) {
 
                 /*
                 |--------------------------------------------------------------------------
@@ -637,7 +658,7 @@ class Checkout extends Component
                     'user_id' => $usuario->id,
                     'cupon_id' => $cupon?->id,
                     'estado' => 'pendiente',
-                    'metodo_pago' => 'mercado_pago',
+                    'metodo_pago' => $metodoPago,
                     'cupon_codigo' => $cupon?->codigo,
                     'mercadopago_idempotency_key' => (string) Str::uuid(),
                     'tipo_entrega' => $tipoEntrega,
@@ -741,12 +762,45 @@ class Checkout extends Component
         /*
         |--------------------------------------------------------------------------
         | 10. Redirigir al checkout de Mercado Pago
+        |-------------------------------------------------------------------------// Pagos manuales: efectivo y transferencia.
+        if (in_array($metodoPago, ['efectivo', 'transferencia'], true)) {
+        
+            try {
+        
+                $intento = CheckoutIntento::findOrFail(
+                    $resultado['intento_id']
+                );
+        
+                $orden = app(
+                    \App\Services\Shop\CrearOrdenPagoPendienteService::class
+                )->crear($intento);
+        
+                return $this->redirectRoute(
+                    'pedido.confirmacion',
+                    ['orden' => $orden->id],
+                    navigate: false
+                );
+        
+            } catch (\Throwable $e) {
+        
+                report($e);
+        
+                Flux::toast(
+                    heading: 'No se pudo crear la orden',
+                    text: 'Ocurrió un problema al preparar tu pedido. Inténtalo nuevamente.',
+                    variant: 'warning',
+                );
+        
+                return;
+            }
+        }
+        
+        /*
+        |--------------------------------------------------------------------------
+        | Mercado Pago
         |--------------------------------------------------------------------------
         |
-        | El controlador utilizará el intento recién creado para generar
-        | o recuperar el checkout externo.
-        |
-        | No se crea una orden ni se modifica el inventario.
+        | Conservamos el flujo actual de la pasarela.
         */
         
         return $this->redirectRoute(
