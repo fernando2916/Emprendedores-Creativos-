@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('_configuracion_tienda', function (Blueprint $table) {
+        Schema::create('configuracion_tienda', function (Blueprint $table) {
             $table->id();
             $table->string('titular_cuenta', 150);
             $table->string('banco', 100);
@@ -27,6 +27,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('_configuracion_tienda');
+        Schema::dropIfExists('configuracion_tienda');
     }
 };
