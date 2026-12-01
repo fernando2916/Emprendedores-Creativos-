@@ -233,6 +233,139 @@
 
             </div>
 
+            {{-- MÉTODO DE PAGO --}}
+            <div class="rounded-xl border border-gray-200 bg-cont-200 p-5 dark:border-gray-700 dark:bg-cont-400 sm:p-6">
+
+                <div class="mb-5">
+                    <h2 class="text-xl font-bold">
+                        <i class="fa-solid fa-credit-card mr-2 text-link-100"></i>
+                        Método de pago
+                    </h2>
+
+                    <p class="mt-1 text-sm">
+                        Selecciona cómo deseas realizar el pago de tu compra.
+                    </p>
+                </div>
+
+                <div class="space-y-3">
+
+                    {{-- MERCADO PAGO --}}
+                    <label
+                        class="flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition
+                            {{ $metodoPago === 'mercado_pago'
+                                ? 'border-nav-500 bg-light-300/50 dark:border-nav-400 dark:bg-nav-950/20'
+                                : 'border-gray-200 hover:border-gray-400 dark:border-gray-700' }}"
+                    >
+                        <input
+                            type="radio"
+                            name="metodoPago"
+                            value="mercado_pago"
+                            wire:model.live="metodoPago"
+                            class="mt-1 h-4 w-4 accent-purple-600"
+                        >
+
+                        <span class="flex-1">
+                            <span class="block font-semibold">
+                                <i class="fa-solid fa-globe mr-2 text-link-100"></i>
+                                Mercado Pago
+                            </span>
+
+                            <span class="mt-1 block text-sm">
+                                Realiza tu pago en línea mediante los medios de pago disponibles en Mercado Pago.
+                            </span>
+                        </span>
+
+                        @if ($metodoPago === 'mercado_pago')
+                            <i class="fa-solid fa-circle-check mt-1 text-nav-600 dark:text-nav-400"></i>
+                        @endif
+                    </label>
+
+                    {{-- TRANSFERENCIA BANCARIA --}}
+                    <label
+                        class="flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition
+                            {{ $metodoPago === 'transferencia'
+                                ? 'border-nav-500 bg-light-300/50 dark:border-nav-400 dark:bg-nav-950/20'
+                                : 'border-gray-200 hover:border-gray-400 dark:border-gray-700' }}"
+                    >
+                        <input
+                            type="radio"
+                            name="metodoPago"
+                            value="transferencia"
+                            wire:model.live="metodoPago"
+                            class="mt-1 h-4 w-4 accent-purple-600"
+                        >
+
+                        <span class="flex-1">
+                            <span class="block font-semibold">
+                                <i class="fa-solid fa-building-columns mr-2 text-link-100"></i>
+                                Transferencia bancaria
+                            </span>
+
+                            <span class="mt-1 block text-sm">
+                                Recibirás los datos bancarios y las instrucciones para realizar tu transferencia.
+                            </span>
+
+                            <span class="mt-2 block text-xs text-amber-600 dark:text-amber-400">
+                                Tu pedido permanecerá pendiente hasta que se confirme el pago.
+                            </span>
+                        </span>
+
+                        @if ($metodoPago === 'transferencia')
+                            <i class="fa-solid fa-circle-check mt-1 text-nav-600 dark:text-nav-400"></i>
+                        @endif
+                    </label>
+
+                    {{-- EFECTIVO: SOLAMENTE RECOGER EN TIENDA --}}
+                    @if ($tipoEntrega === 'recoger_tienda')
+
+                        <label
+                            class="flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition
+                                {{ $metodoPago === 'efectivo'
+                                    ? 'border-nav-500 bg-light-300/50 dark:border-nav-400 dark:bg-nav-950/20'
+                                    : 'border-gray-200 hover:border-gray-400 dark:border-gray-700' }}"
+                        >
+                            <input
+                                type="radio"
+                                name="metodoPago"
+                                value="efectivo"
+                                wire:model.live="metodoPago"
+                                class="mt-1 h-4 w-4 accent-purple-600"
+                            >
+
+                            <span class="flex-1">
+                                <span class="block font-semibold">
+                                    <i class="fa-solid fa-money-bill-wave mr-2 text-link-100"></i>
+                                    Pago en efectivo
+                                </span>
+
+                                <span class="mt-1 block text-sm">
+                                    Paga tu pedido cuando acudas a recogerlo en tienda.
+                                </span>
+
+                                <span class="mt-2 block text-xs text-amber-600 dark:text-amber-400">
+                                    Tu pedido permanecerá pendiente hasta que se confirme el pago.
+                                </span>
+                            </span>
+
+                            @if ($metodoPago === 'efectivo')
+                                <i class="fa-solid fa-circle-check mt-1 text-nav-600 dark:text-nav-400"></i>
+                            @endif
+                        </label>
+
+                    @endif
+
+                </div>
+
+                {{-- AVISO SI CAMBIA LA ENTREGA Y QUEDA EFECTIVO SELECCIONADO --}}
+                @if ($tipoEntrega === 'domicilio' && $metodoPago === 'efectivo')
+                    <div class="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+                        <i class="fa-solid fa-triangle-exclamation mr-1"></i>
+                        El pago en efectivo no está disponible para entrega a domicilio. Selecciona Mercado Pago o transferencia bancaria.
+                    </div>
+                @endif
+
+            </div>
+            
             {{-- PRODUCTOS --}}
             <div class="rounded-xl border border-gray-200 bg-cont-200 p-5 dark:border-gray-700 dark:bg-cont-400 sm:p-6">
 
