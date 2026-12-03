@@ -38,6 +38,7 @@ use App\Livewire\Admin\Ordenes\Index as OrdenesIndex;
 use App\Livewire\Admin\Ordenes\Detalle as DetalleOrden;
 use App\Livewire\Admin\Reembolsos\Index as ReembolsosIndex;
 use App\Livewire\Admin\Reembolsos\Detalle as DetalleReembolso;
+use App\Livewire\Admin\Pagos\ConfiguracionTransferencia;
 use App\Livewire\Admin\Pagos\IntentosIndex;
 use App\Livewire\Admin\Pagos\IntentosDetalle;
 
@@ -102,6 +103,10 @@ Route::get('/pagos/intentos', IntentosIndex::class)
 Route::get('/pagos/intentos/{intento}', IntentosDetalle::class)
         ->whereNumber('intento')
         ->name('pago.intentos.show');
+
+// Configuración de cuenta bancaria para transferencias
+Route::get('/pagos/configuracion-transferencia', ConfiguracionTransferencia::class)
+    ->name('pago.transferencia.configuracion');
 
 // Solicitudes de reembolso
 Route::get('/reembolsos', ReembolsosIndex::class)
