@@ -178,6 +178,7 @@ class PermissionSeeder extends Seeder
             'pago delete',
             
             'reembolso index',
+            'datos transferencia index',
             
             'subcategoria index',    
             'subcategoria create',

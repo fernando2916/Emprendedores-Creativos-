@@ -161,6 +161,16 @@
                         </a>
                     </li>
                 @endcan
+                @can('datos transferencia index')
+                    <li>
+                        <a href="{{ route('pago.transferencia.configuracion') }}" wire:navigate
+                             wire:current.exact*="bg-light-200 dark:bg-nav-700"
+                            class="flex items-center w-full p-2 transition duration-75 rounded-md  gap-3 group hover:bg-light-300 dark:hover:bg-nav-700">
+                            <i class="fa-solid fa-money-bill-transfer"></i>
+                            Datos Transferencia
+                        </a>
+                    </li>
+                @endcan
                 @can('cupon index')
                     <li>
                         <a href="{{ route('cupon.index') }}" wire:navigate
