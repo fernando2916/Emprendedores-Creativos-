@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Shop;
 
 use App\Http\Controllers\Controller;
 use App\Models\Orden;
+use App\Models\ConfiguracionTienda;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use App\Services\Shop\CancelarOrdenService;
@@ -23,9 +24,26 @@ class PedidoController extends Controller
 
         $orden->load('items');
 
+        $configuracionTransferencia = null;
+
+        // Cargar los datos bancarios únicamente para órdenes
+        // pendientes cuyo método de pago sea transferencia.
+        if (
+            $orden->metodo_pago === 'transferencia'
+            && $orden->estado === 'pendiente'
+            && $orden->estado_pago === 'pendiente'
+            && (
+                ! $orden->fecha_expiracion
+                || ! $orden->fecha_expiracion->isPast()
+            )
+        ) {
+            $configuracionTransferencia = ConfiguracionTienda::query()
+                ->first();
+        }
+
         return view(
             'plataforma.shop.pedidos.showConfirmacion',
-            compact('orden')
+            compact('orden', 'configuracionTransferencia')
         );
     }
 
