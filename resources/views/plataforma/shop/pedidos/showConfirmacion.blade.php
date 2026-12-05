@@ -550,7 +550,7 @@
                 <h2 class="mb-3 font-bold">
                     Estado del pago
                 </h2>
-
+            
                 @if ($orden->estado_pago === 'pagado')
                     <p class="text-sm font-semibold text-green-600 dark:text-green-400">
                         <i class="fa-solid fa-circle-check mr-1"></i>
@@ -567,41 +567,190 @@
                         Pendiente de pago
                     </p>
                 @endif
-
+            
+                {{-- MERCADO PAGO --}}
                 @if (
-                        $orden->estado === 'pendiente' &&
-                        $orden->estado_pago === 'pendiente'
+                    $orden->metodo_pago === 'mercado_pago'
+                    && $orden->estado === 'pendiente'
+                    && $orden->estado_pago === 'pendiente'
+                )
+                    @if (
+                        !$orden->fecha_expiracion
+                        || !$orden->fecha_expiracion->isPast()
                     )
-                        @if (
-                            !$orden->fecha_expiracion ||
-                            !$orden->fecha_expiracion->isPast()
-                        )
-                            <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
-                                Completa tu pago para continuar con tu pedido.
-                            </p>
-                    
-                            <form
-                                action="{{ route('pedido.pagar', $orden->id) }}"
-                                method="POST"
-                                class="mt-4"
+                        <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                            Completa tu pago de forma segura con Mercado Pago.
+                        </p>
+            
+                        <form
+                            action="{{ route('pedido.pagar', $orden->id) }}"
+                            method="POST"
+                            class="mt-4"
+                        >
+                            @csrf
+            
+                            <button
+                                type="submit"
+                                class="flex w-full items-center justify-center gap-2 rounded-lg bg-[#009EE3] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#0087C9]"
                             >
-                                @csrf
-                    
-                                <button
-                                    type="submit"
-                                    class="flex w-full items-center justify-center gap-2 rounded-lg bg-[#009EE3] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#0087C9]"
-                                >
-                                    <i class="fa-solid fa-credit-card"></i>
-                                    Pagar con Mercado Pago
-                                </button>
-                            </form>
-                        @else
-                            <p class="mt-2 text-sm text-red-600 dark:text-red-400">
-                                El tiempo para completar el pago de este pedido ha expirado.
-                            </p>
-                        @endif
+                                <i class="fa-solid fa-credit-card"></i>
+                                Pagar con Mercado Pago
+                            </button>
+                        </form>
+                    @else
+                        <p class="mt-2 text-sm text-red-600 dark:text-red-400">
+                            El tiempo para completar el pago de este pedido ha expirado.
+                        </p>
+                    @endif
                 @endif
-
+            
+                {{-- TRANSFERENCIA BANCARIA --}}
+                @if (
+                    $orden->metodo_pago === 'transferencia'
+                    && $orden->estado === 'pendiente'
+                    && $orden->estado_pago === 'pendiente'
+                )
+                    @if (
+                        !$orden->fecha_expiracion
+                        || !$orden->fecha_expiracion->isPast()
+                    )
+                        <div class="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-900/20">
+            
+                            <h3 class="font-bold text-blue-900 dark:text-blue-200">
+                                <i class="fa-solid fa-building-columns mr-2"></i>
+                                Realiza tu transferencia bancaria
+                            </h3>
+            
+                            <p class="mt-2 text-sm text-blue-800 dark:text-blue-300">
+                                Realiza tu transferencia por el monto exacto indicado.
+                                Tu pedido permanecerá pendiente hasta que nuestro equipo
+                                confirme la recepción del pago.
+                            </p>
+            
+                            @if ($configuracionTransferencia)
+                                <div class="mt-4 space-y-3 rounded-lg bg-white p-4 text-sm text-gray-800 dark:bg-gray-900 dark:text-gray-200">
+            
+                                    <div>
+                                        <p class="text-xs text-gray-500 dark:text-gray-400">
+                                            Titular de la cuenta
+                                        </p>
+                                        <p class="font-semibold">
+                                            {{ $configuracionTransferencia->titular_cuenta }}
+                                        </p>
+                                    </div>
+            
+                                    <div>
+                                        <p class="text-xs text-gray-500 dark:text-gray-400">
+                                            Banco
+                                        </p>
+                                        <p class="font-semibold">
+                                            {{ $configuracionTransferencia->banco }}
+                                        </p>
+                                    </div>
+            
+                                    <div>
+                                        <p class="text-xs text-gray-500 dark:text-gray-400">
+                                            CLABE interbancaria
+                                        </p>
+                                        <p class="break-all font-semibold">
+                                            {{ $configuracionTransferencia->clabe }}
+                                        </p>
+                                    </div>
+            
+                                    @if ($configuracionTransferencia->numero_cuenta)
+                                        <div>
+                                            <p class="text-xs text-gray-500 dark:text-gray-400">
+                                                Número de cuenta
+                                            </p>
+                                            <p class="font-semibold">
+                                                {{ $configuracionTransferencia->numero_cuenta }}
+                                            </p>
+                                        </div>
+                                    @endif
+            
+                                    @if ($configuracionTransferencia->tipo_cuenta)
+                                        <div>
+                                            <p class="text-xs text-gray-500 dark:text-gray-400">
+                                                Tipo de cuenta
+                                            </p>
+                                            <p class="font-semibold">
+                                                {{ $configuracionTransferencia->tipo_cuenta }}
+                                            </p>
+                                        </div>
+                                    @endif
+            
+                                    <div class="border-t border-gray-200 pt-3 dark:border-gray-700">
+                                        <p class="text-xs text-gray-500 dark:text-gray-400">
+                                            Monto exacto a transferir
+                                        </p>
+                                        <p class="text-xl font-bold text-link-100">
+                                            ${{ number_format($orden->total, 2) }} MXN
+                                        </p>
+                                    </div>
+            
+                                    <div>
+                                        <p class="text-xs text-gray-500 dark:text-gray-400">
+                                            Concepto o referencia
+                                        </p>
+                                        <p class="font-bold">
+                                            {{ $orden->numero }}
+                                        </p>
+                                    </div>
+            
+                                </div>
+            
+                                <p class="mt-3 text-xs text-blue-800 dark:text-blue-300">
+                                    Importante: utiliza el número de pedido como concepto
+                                    o referencia para que podamos identificar tu transferencia.
+                                </p>
+                            @else
+                                <div class="mt-4 rounded-lg bg-amber-100 p-3 text-sm text-amber-900 dark:bg-amber-900/30 dark:text-amber-200">
+                                    <i class="fa-solid fa-triangle-exclamation mr-1"></i>
+                                    Los datos bancarios todavía no están configurados.
+                                    Por favor, contacta con nuestro equipo antes de realizar
+                                    cualquier transferencia.
+                                </div>
+                            @endif
+            
+                        </div>
+                    @else
+                        <p class="mt-3 text-sm text-red-600 dark:text-red-400">
+                            El tiempo disponible para realizar el pago de este pedido ha expirado.
+                        </p>
+                    @endif
+                @endif
+            
+                {{-- EFECTIVO --}}
+                @if (
+                    $orden->metodo_pago === 'efectivo'
+                    && $orden->tipo_entrega === 'recoger_tienda'
+                    && $orden->estado === 'pendiente'
+                    && $orden->estado_pago === 'pendiente'
+                )
+                    <div class="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-900/20">
+            
+                        <h3 class="font-bold text-amber-900 dark:text-amber-200">
+                            <i class="fa-solid fa-money-bill-wave mr-2"></i>
+                            Pago en efectivo
+                        </h3>
+            
+                        <p class="mt-2 text-sm text-amber-800 dark:text-amber-300">
+                            Realizarás el pago en efectivo cuando acudas a recoger tu pedido
+                            en nuestra tienda.
+                        </p>
+            
+                        <p class="mt-3 text-sm font-semibold text-amber-900 dark:text-amber-200">
+                            Importe a pagar: ${{ number_format($orden->total, 2) }} MXN
+                        </p>
+            
+                        <p class="mt-2 text-xs text-amber-800 dark:text-amber-300">
+                            Tu pago permanecerá pendiente hasta que nuestro equipo confirme
+                            que recibimos el efectivo.
+                        </p>
+            
+                    </div>
+                @endif
+            
             </div>
 
             {{-- CANCELACIÓN --}}
