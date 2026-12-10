@@ -762,7 +762,9 @@ class Checkout extends Component
         /*
         |--------------------------------------------------------------------------
         | 10. Redirigir al checkout de Mercado Pago
-        |-------------------------------------------------------------------------// Pagos manuales: efectivo y transferencia.
+        |-------------------------------------------------------------------------/
+        Pagos manuales: efectivo y transferencia.
+        */ 
         if (in_array($metodoPago, ['efectivo', 'transferencia'], true)) {
         
             try {
