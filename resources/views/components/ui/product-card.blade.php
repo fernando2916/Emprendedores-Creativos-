@@ -242,7 +242,7 @@
 
 
         {{-- DESCRIPCIÓN --}}
-        @if ($producto->descripcion)
+        {{-- @if ($producto->descripcion)
 
             <div
                 class="font-semibold line-clamp-3 text-sm mt-3 h-16"
@@ -250,7 +250,7 @@
                 {!! $producto->descripcion !!}
             </div>
 
-        @endif
+        @endif --}}
 
 
         {{-- PRECIO --}}

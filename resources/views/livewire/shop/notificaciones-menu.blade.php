@@ -32,7 +32,7 @@
     class="absolute right-0 top-full z-70 hidden w-87.5 max-w-[calc(100vw-2rem)] pt-3 group-hover:block group-focus-within:block"
     >
 
-        <div class="overflow-hidden rounded-xl border border-gray-200 bg-cont-200 shadow-xl dark:border-gray-700 dark:bg-nav-800">
+        <div class="overflow-hidden rounded-md border border-gray-200 bg-cont-200 shadow-xl dark:border-gray-700 dark:bg-nav-800">
             {{-- ENCABEZADO --}}
             <div class="flex items-center justify-between border-b border-gray-200 px-4 py-3 dark:border-gray-700">
 
@@ -187,7 +187,7 @@
                 href="{{ route('notificaciones.index') }}"
                 wire:navigate
                 @click="abierto = false"
-                class="flex items-center justify-center gap-2 border-t border-gray-200 bg-light-200 px-4 py-3 text-sm font-semibold text-link-100 transition hover:bg-light-300 dark:border-gray-700 dark:bg-nav-900 dark:hover:bg-nav-700"
+                class="flex items-center justify-center gap-2 border-t border-gray-200 bg-light-200 px-4 py-3 text-sm font-semibold transition hover:bg-light-300 dark:border-gray-700 dark:bg-nav-900 dark:hover:bg-nav-800"
             >
                 Ver todas las notificaciones
                 <i class="fa-solid fa-arrow-right"></i>

@@ -55,29 +55,6 @@
                     Panel administrativo
                 </a>
             @endcan
-            <a class="flex items-center justify-between py-2 px-3 rounded-md  dark:text-white hover:bg-light-200 focus:outline-hidden focus:bg-gray-100 text-slate-200 dark:hover:bg-nav-700"
-                href="{{ route('notificaciones.index') }}">
-                <div class="gap-x-3.5">
-
-                    <i class="fa-solid fa-bell mr-2"></i>
-                    Notificaciones
-                </div>
-                <span 
-                    x-show="$store.indicadores.notificaciones > 0"
-                    x-cloak
-                    x-text="$store.indicadores.notificaciones > 99
-                        ? '99+'
-                        : $store.indicadores.notificaciones"
-                    class="
-                        rounded-full w-7 h-7
-                        bg-nav-500
-                        text-white
-                        text-xs
-                        font-bold
-                        inline-flex items-center justify-center">
-                        0
-                </span>
-            </a>
                 <a class="flex items-center justify-between py-2 px-3 rounded-md  dark:text-white hover:bg-light-200 focus:outline-hidden focus:bg-gray-100 text-slate-200 dark:hover:bg-nav-700"
                 href="{{ route('lista-deseos.index')  }}"
                 wire:navigate

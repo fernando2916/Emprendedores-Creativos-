@@ -2,7 +2,7 @@
 
     @if ($producto->variantes->where('estado', true)->isNotEmpty())
 
-        <div class="border-t border-gray-200 dark:border-gray-700 pt-7">
+        <div class="pt-7">
 
             <h2 class="text-lg font-semibold mb-6">
                 Selecciona una talla y un color si aplica.
@@ -88,7 +88,7 @@
                                     wire:key="atributo-{{ $atributo->id }}-valor-{{ $valor->id }}"
                                     wire:click="seleccionar({{ $atributo->id }}, {{ $valor->id }})"
                                     @class([
-                                        'px-4 py-2 rounded-lg border transition font-medium cursor-pointer',
+                                        'px-4 py-2 rounded-md border transition font-medium cursor-pointer',
                                 
                                         'border-btn-400 bg-btn-400 ring-2 ring-btn-400/20'
                                             => $seleccionado,

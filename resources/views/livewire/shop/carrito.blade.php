@@ -167,7 +167,7 @@
                                         </label>
 
                                         <div class="inline-flex items-center
-                                                    rounded-lg border border-gray-300
+                                                    rounded-md border border-gray-300
                                                     dark:border-gray-600 overflow-hidden">
 
                                             <button

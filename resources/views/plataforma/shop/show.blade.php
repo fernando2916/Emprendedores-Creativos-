@@ -264,10 +264,8 @@
                                 <span
                                     class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md
                                             text-xs font-medium
-                                            bg-categoria-300 dark:bg-cont-300
+                                            bg-categoria-300 dark:bg-cont-300">
                                             
-                                            
-
                                         <i class="fa-solid
                                     fa-tag text-2xs"></i>
 
@@ -457,7 +455,7 @@
                     
                         </div>
                         {{-- BOTONES --}}
-                        <div class="flex w-full justify-between gap-4">
+                        <div class="md:flex md:flex-row flex-col mx-auto w-full gap-4">
 
                             {{-- CARRITO --}}
                             <button
@@ -472,7 +470,7 @@
                                 class="px-6 py-3 rounded-md font-semibold
                                     bg-btn-400 text-white
                                     hover:opacity-90 transition
-                                    disabled:opacity-50 w-1/2
+                                    disabled:opacity-50 w-full md:w-1/2
                                     disabled:cursor-not-allowed mb-3 cursor-pointer"
                             >
                                 <i class="fa-solid fa-cart-shopping mr-2"></i>
@@ -481,7 +479,7 @@
                         
                         
                             {{-- LISTA DE DESEOS --}}
-                            <div class="w-1/2">
+                            <div class="w-full md:w-1/2">
                         
                                 <livewire:shop.lista-deseos-button
                                     :producto="$producto"
@@ -498,7 +496,7 @@
                 
                 {{-- Descripción --}}
                 @if ($producto->descripcion)
-                    <div class="border-t border-gray-200 dark:border-gray-700 pt-6 mb-6">
+                    <div class="pt-6 mb-6">
 
                         <h2 class="font-bold text-lg mb-3">
                             Descripción

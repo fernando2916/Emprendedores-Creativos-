@@ -113,21 +113,6 @@
 
                 @if ($tipoEntrega === 'recoger_tienda')
 
-                    <div class="rounded-lg border border-nav-400 bg-light-300 p-4
-                                dark:border-nav-900 dark:bg-nav-900">
-
-                        <h3 class="font-semibold">
-                            <i class="fa-solid fa-store mr-2"></i>
-                            Recogida en tienda seleccionada
-                        </h3>
-
-                        <p class="mt-2 text-sm">
-                            No necesitas seleccionar una dirección postal para esta modalidad.
-                            La ubicación y los horarios del punto de recogida se definirán
-                            antes de habilitar la compra definitiva.
-                        </p>
-
-                    </div>
 
                     @elseif ($direcciones->isEmpty())
 

@@ -37,7 +37,7 @@
         class="w-9 h-9 rounded-full
                bg-btn-200 dark:bg-btn-400
                flex items-center justify-center
-               transition hover:scale-105
+               transition hover:scale-105 cursor-pointer
                disabled:opacity-50"
         title="{{ $enLista
             ? 'Quitar de la lista de deseos'
