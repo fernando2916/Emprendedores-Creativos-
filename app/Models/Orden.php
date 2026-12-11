@@ -13,6 +13,7 @@ class Orden extends Model
     
     protected $fillable = [
     'numero',
+    'referencia_checkout',
     'user_id',
     'cupon_id',
     'cupon_codigo',
