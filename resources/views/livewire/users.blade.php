@@ -77,6 +77,7 @@
                         Todos los roles
                     </option>
 
+                    <option value="Super Admin">Super Admin</option>
                     <option value="Admin">Admin</option>
                     <option value="Editor">Editor</option>
                     <option value="Instructor">Instructor</option>
