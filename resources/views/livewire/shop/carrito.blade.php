@@ -109,7 +109,7 @@
 
                                         @if ($variante->valores->isNotEmpty())
                                             <p class="text-sm mt-2 ">
-                                                Opciones:
+                                                Talla y Color:
                                                 {{ $variante->valores->pluck('valor')->implode(' / ') }}
                                             </p>
                                         @endif
