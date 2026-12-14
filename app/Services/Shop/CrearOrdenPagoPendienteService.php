@@ -2,8 +2,6 @@
 
 namespace App\Services\Shop;
 
-
-use App\Models\CheckoutIntento;
 use App\Models\Orden;
 use DomainException;
 use Illuminate\Support\Facades\DB;
@@ -11,209 +9,198 @@ use Illuminate\Support\Str;
 
 class CrearOrdenPagoPendienteService
 {
+    public function __construct(
+        private CheckoutSnapshotService $snapshots
+    ) {
+    }
+
     /**
-     * Crea una orden para un método de pago manual.
+     * Crea una orden de pago pendiente a partir de un snapshot.
      *
      * No confirma el pago, no descuenta inventario,
      * no consume cupones y no vacía el carrito.
      */
-    public function crear(CheckoutIntento $checkoutIntento): Orden
+    public function crear(array $snapshot): Orden
     {
-        return DB::transaction(function () use ($checkoutIntento) {
+        $referencia = $snapshot['referencia_checkout'] ?? null;
 
-            /*
-            |--------------------------------------------------------------------------
-            | 1. Bloquear el intento
-            |--------------------------------------------------------------------------
-            */
+        if (! is_string($referencia) || blank($referencia)) {
+            throw new DomainException(
+                'La referencia del checkout es obligatoria.'
+            );
+        }
 
-            $intento = CheckoutIntento::query()
-                ->whereKey($checkoutIntento->id)
-                ->lockForUpdate()
-                ->firstOrFail();
+        return $this->snapshots
+            ->bloquear($referencia, 30)
+            ->block(10, function () use ($snapshot, $referencia) {
 
-            /*
-            |--------------------------------------------------------------------------
-            | 2. Validar el método de pago
-            |--------------------------------------------------------------------------
-            */
+                return DB::transaction(function () use ($snapshot, $referencia) {
 
-            if (! in_array(
-                $intento->metodo_pago,
-                ['efectivo', 'transferencia'],
-                true
-            )) {
-                throw new DomainException(
-                    'Este servicio solamente admite efectivo o transferencia bancaria.'
-                );
-            }
+                    /*
+                    |--------------------------------------------------------------------------
+                    | 1. Validar el snapshot
+                    |--------------------------------------------------------------------------
+                    */
 
-            if (
-                $intento->metodo_pago === 'efectivo'
-                && $intento->tipo_entrega !== 'recoger_tienda'
-            ) {
-                throw new DomainException(
-                    'El pago en efectivo solamente está disponible para recoger en tienda.'
-                );
-            }
+                    $camposObligatorios = [
+                        'user_id',
+                        'metodo_pago',
+                        'tipo_entrega',
+                        'subtotal_original',
+                        'descuento_promociones',
+                        'descuento_cupon',
+                        'subtotal',
+                        'costo_envio',
+                        'total',
+                        'moneda',
+                        'items',
+                    ];
 
-            /*
-            |--------------------------------------------------------------------------
-            | 3. Protección de idempotencia
-            |--------------------------------------------------------------------------
-            */
+                    foreach ($camposObligatorios as $campo) {
+                        if (! array_key_exists($campo, $snapshot)) {
+                            throw new DomainException(
+                                "Falta el campo {$campo} en el snapshot."
+                            );
+                        }
+                    }
 
-            if ($intento->orden_id) {
+                    if (! in_array(
+                        $snapshot['metodo_pago'],
+                        ['efectivo', 'transferencia'],
+                        true
+                    )) {
+                        throw new DomainException(
+                            'Este servicio solamente admite efectivo o transferencia bancaria.'
+                        );
+                    }
 
-                $ordenExistente = Orden::query()
-                    ->with('items')
-                    ->findOrFail($intento->orden_id);
+                    if (
+                        $snapshot['metodo_pago'] === 'efectivo'
+                        && $snapshot['tipo_entrega'] !== 'recoger_tienda'
+                    ) {
+                        throw new DomainException(
+                            'El pago en efectivo solamente está disponible para recoger en tienda.'
+                        );
+                    }
 
-                if (
-                    $ordenExistente->estado_pago !== 'pendiente'
-                    || $ordenExistente->metodo_pago !== $intento->metodo_pago
-                ) {
-                    throw new DomainException(
-                        'El intento ya está vinculado a una orden que no corresponde a un pago pendiente.'
-                    );
-                }
+                    if (
+                        ! is_array($snapshot['items'])
+                        || empty($snapshot['items'])
+                    ) {
+                        throw new DomainException(
+                            'El snapshot no contiene artículos.'
+                        );
+                    }
 
-                return $ordenExistente;
-            }
+                    /*
+                    |--------------------------------------------------------------------------
+                    | 2. Protección de idempotencia
+                    |--------------------------------------------------------------------------
+                    */
 
-            if ($intento->estado !== 'pendiente') {
-                throw new DomainException(
-                    'El intento de compra ya no está disponible.'
-                );
-            }
+                    $ordenExistente = Orden::query()
+                        ->where('referencia_checkout', $referencia)
+                        ->lockForUpdate()
+                        ->first();
 
-            /*
-            |--------------------------------------------------------------------------
-            | 4. Recuperar los artículos históricos
-            |--------------------------------------------------------------------------
-            */
+                    if ($ordenExistente) {
 
-            $itemsIntento = $intento->items()
-                ->orderBy('id')
-                ->lockForUpdate()
-                ->get();
+                        if (
+                            (int) $ordenExistente->user_id !==
+                                (int) $snapshot['user_id']
+                            || $ordenExistente->metodo_pago !==
+                                $snapshot['metodo_pago']
+                        ) {
+                            throw new DomainException(
+                                'La referencia del checkout ya está vinculada a otra compra.'
+                            );
+                        }
 
-            if ($itemsIntento->isEmpty()) {
-                throw new DomainException(
-                    'El intento de compra no contiene artículos.'
-                );
-            }
+                        return $ordenExistente->load('items');
+                    }
 
-            /*
-            |--------------------------------------------------------------------------
-            | 5. Crear la orden sin confirmar el pago
-            |--------------------------------------------------------------------------
-            */
+                    /*
+                    |--------------------------------------------------------------------------
+                    | 3. Crear la orden
+                    |--------------------------------------------------------------------------
+                    */
 
-            $orden = Orden::create([
+                    $orden = Orden::create([
+                        'numero' => $this->generarNumeroOrden(),
 
-                'numero' => $this->generarNumeroOrden(),
+                        'referencia_checkout' => $referencia,
 
-                'user_id' => $intento->user_id,
+                        'user_id' => $snapshot['user_id'],
 
-                'cupon_id' => $intento->cupon_id,
+                        'cupon_id' => $snapshot['cupon_id'] ?? null,
 
-                'cupon_codigo' => $intento->cupon_codigo,
+                        'cupon_codigo' => $snapshot['cupon_codigo'] ?? null,
 
-                'estado' => 'pendiente',
+                        'estado' => 'pendiente',
 
-                'estado_pago' => 'pendiente',
+                        'estado_pago' => 'pendiente',
 
-                'metodo_pago' => $intento->metodo_pago,
+                        'metodo_pago' => $snapshot['metodo_pago'],
 
-                'referencia_pago' => null,
+                        'referencia_pago' => null,
 
-                'fecha_pago' => null,
+                        'fecha_pago' => null,
 
-                'tipo_entrega' => $intento->tipo_entrega,
+                        'tipo_entrega' => $snapshot['tipo_entrega'],
 
-                'direccion_entrega' => $intento->direccion_entrega,
+                        'direccion_entrega' =>
+                            $snapshot['direccion_entrega'] ?? null,
 
-                'zona_envio' => $intento->zona_envio,
+                        'zona_envio' => $snapshot['zona_envio'] ?? null,
 
-                'subtotal_original' => $intento->subtotal_original,
+                        'subtotal_original' => $snapshot['subtotal_original'],
 
-                'descuento_promociones' => $intento->descuento_promociones,
+                        'descuento_promociones' =>
+                            $snapshot['descuento_promociones'],
 
-                'descuento_cupon' => $intento->descuento_cupon,
+                        'descuento_cupon' => $snapshot['descuento_cupon'],
 
-                'subtotal' => $intento->subtotal,
+                        'subtotal' => $snapshot['subtotal'],
 
-                'costo_envio' => $intento->costo_envio,
+                        'costo_envio' => $snapshot['costo_envio'],
 
-                'total' => $intento->total,
+                        'total' => $snapshot['total'],
 
-                'moneda' => $intento->moneda,
+                        'moneda' => $snapshot['moneda'],
+                    ]);
 
-            ]);
+                    /*
+                    |--------------------------------------------------------------------------
+                    | 4. Copiar los artículos del snapshot
+                    |--------------------------------------------------------------------------
+                    */
 
-            /*
-            |--------------------------------------------------------------------------
-            | 6. Copiar los artículos del intento
-            |--------------------------------------------------------------------------
-            |
-            | Utilizamos los precios y atributos históricos.
-            | No recalculamos precios ni promociones.
-            */
+                    foreach ($snapshot['items'] as $item) {
 
-            foreach ($itemsIntento as $item) {
+                        $orden->items()->create([
+                            'comprable_type' => $item['comprable_type'],
+                            'comprable_id' => $item['comprable_id'],
+                            'nombre_articulo' => $item['nombre_articulo'],
+                            'sku' => $item['sku'] ?? null,
+                            'imagen' => $item['imagen'] ?? null,
+                            'datos_articulo' => $item['datos_articulo'] ?? [],
+                            'cantidad' => $item['cantidad'],
+                            'precio_original_unitario' =>
+                                $item['precio_original_unitario'],
+                            'precio_unitario' => $item['precio_unitario'],
+                            'subtotal_original' => $item['subtotal_original'],
+                            'subtotal' => $item['subtotal'],
+                        ]);
+                    }
 
-                $orden->items()->create([
+                    return $orden->fresh('items');
 
-                    'comprable_type' => $item->comprable_type,
-
-                    'comprable_id' => $item->comprable_id,
-
-                    'nombre_articulo' => $item->nombre_articulo,
-
-                    'sku' => $item->sku,
-
-                    'imagen' => $item->imagen,
-
-                    'datos_articulo' => $item->datos_articulo,
-
-                    'cantidad' => $item->cantidad,
-
-                    'precio_original_unitario' =>
-                        $item->precio_original_unitario,
-
-                    'precio_unitario' => $item->precio_unitario,
-
-                    'subtotal_original' => $item->subtotal_original,
-
-                    'subtotal' => $item->subtotal,
-
-                ]);
-            }
-
-            /*
-            |--------------------------------------------------------------------------
-            | 7. Vincular el intento con la orden
-            |--------------------------------------------------------------------------
-            |
-            | El intento permanece pendiente hasta que el pago
-            | sea confirmado por el administrador.
-            */
-
-            $intento->update([
-                'orden_id' => $orden->id,
-                'estado' => 'pendiente',
-            ]);
-
-            return $orden->fresh([
-                'items',
-            ]);
-
-        }, 3);
+                }, 3);
+            });
     }
 
     /**
-     * Generar un número único para la orden.
+     * Genera un número único para la orden.
      */
     private function generarNumeroOrden(): string
     {
