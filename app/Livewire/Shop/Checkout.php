@@ -23,6 +23,7 @@ use Illuminate\Support\Str;
 // use App\Services\Shop\NotificadorPedidos;
 use App\Models\CheckoutIntento;
 use App\Models\CheckoutIntentoItem;
+use App\Services\Shop\CheckoutSnapshotService;
 use App\Services\Shop\DisponibilidadInventarioService;
 use Livewire\Component;
 
@@ -649,6 +650,68 @@ class Checkout extends Component
 
                 /*
                 |--------------------------------------------------------------------------
+                | 7.1 Preparar snapshot para pagos manuales
+                |--------------------------------------------------------------------------
+                */
+
+                if (in_array($metodoPago, ['efectivo', 'transferencia'], true)) {
+
+                    $referencia = (string) Str::uuid();
+
+                    $snapshot = [
+                        'referencia_checkout' => $referencia,
+                        'user_id' => $usuario->id,
+                        'metodo_pago' => $metodoPago,
+                        'cupon_id' => $cupon?->id,
+                        'cupon_codigo' => $cupon?->codigo,
+                        'tipo_entrega' => $tipoEntrega,
+                        'direccion_entrega' => $direccionSnapshot,
+                        'zona_envio' => is_object($zona)
+                            ? ($zona->nombre ?? null)
+                            : null,
+                        'subtotal_original' => $subtotalOriginal,
+                        'descuento_promociones' => $descuentoPromociones,
+                        'descuento_cupon' => $descuentoCupon,
+                        'subtotal' => $subtotal,
+                        'costo_envio' => $costoEnvio,
+                        'total' => $total,
+                        'moneda' => 'MXN',
+
+                        'items' => $lineasProcesadas->map(function ($item) {
+                            return [
+                                'comprable_type' => ProductoVariante::class,
+                                'comprable_id' => $item['variante']->id,
+                                'nombre_articulo' => $item['nombre_articulo'],
+                                'sku' => $item['sku'],
+                                'imagen' => $item['imagen'],
+                                'datos_articulo' => [
+                                    'carrito_item_id' => $item['carrito_item_id'],
+                                    'producto_id' => $item['producto']->id,
+                                    'categoria_id' => $item['producto']->categoria_id,
+                                    'valores' => $item['valores'],
+                                    'precio_original_unitario' =>
+                                        $item['precio_original_unitario'],
+                                    'precio_unitario' => $item['precio_unitario'],
+                                ],
+                                'cantidad' => $item['cantidad'],
+                                'precio_original_unitario' =>
+                                    $item['precio_original_unitario'],
+                                'precio_unitario' => $item['precio_unitario'],
+                                'subtotal_original' => $item['subtotal_original'],
+                                'subtotal' => $item['subtotal'],
+                            ];
+                        })->values()->all(),
+                    ];
+
+                    return [
+                        'tipo' => 'manual',
+                        'referencia' => $referencia,
+                        'snapshot' => $snapshot,
+                    ];
+                }
+
+                /*
+                |--------------------------------------------------------------------------
                 | 7. Crear el intento de compra
                 |--------------------------------------------------------------------------
                 */
@@ -765,37 +828,76 @@ class Checkout extends Component
         |-------------------------------------------------------------------------/
         Pagos manuales: efectivo y transferencia.
         */ 
-        if (in_array($metodoPago, ['efectivo', 'transferencia'], true)) {
-        
-            try {
-        
-                $intento = CheckoutIntento::findOrFail(
-                    $resultado['intento_id']
-                );
-        
-                $orden = app(
-                    \App\Services\Shop\CrearOrdenPagoPendienteService::class
-                )->crear($intento);
-        
-                return $this->redirectRoute(
-                    'pedido.confirmacion',
-                    ['orden' => $orden->id],
-                    navigate: false
-                );
-        
-            } catch (\Throwable $e) {
-        
-                report($e);
-        
-                Flux::toast(
-                    heading: 'No se pudo crear la orden',
-                    text: 'Ocurrió un problema al preparar tu pedido. Inténtalo nuevamente.',
-                    variant: 'warning',
-                );
-        
-                return;
-            }
+        if (($resultado['tipo'] ?? null) === 'manual') {
+
+        $referencia = $resultado['referencia'];
+    
+        try {
+    
+            $snapshots = app(CheckoutSnapshotService::class);
+    
+            $snapshots->guardar(
+                $referencia,
+                $resultado['snapshot']
+            );
+    
+            $orden = app(
+                \App\Services\Shop\CrearOrdenPagoPendienteService::class
+            )->crear($resultado['snapshot']);
+    
+            /*
+            |--------------------------------------------------------------------------
+            | Vaciar únicamente los artículos incluidos en la orden
+            |--------------------------------------------------------------------------
+            */
+    
+            DB::transaction(function () use ($usuario, $resultado) {
+    
+                $carrito = CarritoModel::query()
+                    ->where('user_id', $usuario->id)
+                    ->lockForUpdate()
+                    ->first();
+    
+                if (! $carrito) {
+                    return;
+                }
+    
+                $idsItems = collect($resultado['snapshot']['items'])
+                    ->pluck('datos_articulo.carrito_item_id')
+                    ->filter()
+                    ->values();
+    
+                $carrito->items()
+                    ->whereIn('id', $idsItems)
+                    ->delete();
+    
+                if (! $carrito->items()->exists()) {
+                    $carrito->cupon_id = null;
+                    $carrito->save();
+                }
+            });
+    
+            $snapshots->eliminar($referencia);
+    
+            return $this->redirectRoute(
+                'pedido.confirmacion',
+                ['orden' => $orden->id],
+                navigate: false
+            );
+    
+        } catch (\Throwable $e) {
+    
+            report($e);
+    
+            Flux::toast(
+                heading: 'No se pudo crear la orden',
+                text: 'Ocurrió un problema al preparar tu pedido. Inténtalo nuevamente.',
+                variant: 'warning',
+            );
+    
+            return;
         }
+    }
         
         /*
         |--------------------------------------------------------------------------
